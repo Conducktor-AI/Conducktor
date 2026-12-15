@@ -69,6 +69,11 @@ A client is shown Conducktor's gateway tools, not the individual connector tools
   (or, with `revoke`, end it). It never returns passwords, cookies or tokens; consent
   happens in the user's own Conducktor session.
 
+This list is fixed and belongs to the platform. `ask_conducktor` is the default for every
+request, your Stack's tools included. A tool sits beside it only when a payload must arrive
+exactly as sent, an AI relaying it would be impractical (too frequent, or too large or
+structured), and there is nothing to decide; a Stack cannot add one.
+
 How to connect each client: <https://www.conducktor.com/docs>.
 
 ### Attach an MCP server you host

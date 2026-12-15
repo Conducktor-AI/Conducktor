@@ -237,6 +237,10 @@ Assistant reads when it decides which tool to call.
 List the outside services your Assistants need in `connectors.required`; the installer
 connects their own accounts.
 
+These tools stay inside the workspace. An outside AI client (Claude, ChatGPT, your own agent)
+reaches them by asking through `ask_conducktor`; a Stack never adds a tool of its own to what
+an outside client sees. See [Platform APIs § MCP endpoint](PLATFORM_APIS.md#mcp-endpoint).
+
 ## Knowledge
 
 List each document in `stack.yaml` with its `title` and `path`, and put its text in
