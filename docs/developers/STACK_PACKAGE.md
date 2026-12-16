@@ -40,6 +40,7 @@ whose `slug` your workspace already has is refused, so revise it from **New Stac
 ```
 freelance-designer.zip
 ├── stack.yaml                           required: the manifest
+├── icon.png                             optional: the Stack's logo (or icon.jpg, icon.webp)
 ├── specialists/
 │   └── brand-strategist/                one folder per Assistant, named by its slug
 │       ├── instructions.md              who it is and how it works
@@ -63,6 +64,27 @@ A ZIP that wraps everything in one top-level folder is accepted, as for a Build,
 required. Other files at the top level, such as a README or a LICENSE, are allowed and are
 not part of the Stack. Every folder is optional: a Stack that only hires existing Conducktor Assistants
 needs nothing but the manifest.
+
+### Logo
+
+A Stack shows its `icon` emoji on its card. To show your own logo instead, put one image at
+the top level of the package, named `icon.png`, `icon.jpg` (or `icon.jpeg`) or `icon.webp`.
+
+| Rule | Limit |
+|------|-------|
+| Format | PNG, JPEG or WebP, one still image. SVG, GIF and animated images are refused. |
+| Size | Up to 1 MB |
+| Dimensions | At least 64 pixels a side, at most 4096. Square works best: a wide logo is shrunk to fit. |
+
+Conducktor checks the file, scans it, and redraws it as a PNG of at most 256 pixels a side,
+keeping transparency. Every place that shows the Stack's icon (its card in the Stack
+library, the Stacks menu, its details) shows that copy. Keep `icon` set to an emoji as well: it is what text such as a chat title
+shows, since a picture can't sit in a line of text. `icon` itself never takes a file path;
+a path there is refused with `422`.
+
+A package that ships no logo shows the `icon` emoji. Uploading the package again without the
+file takes the logo away. On a Stack already approved for the library, a new logo is part of
+the revision and goes live when the revision is approved.
 
 `stack.yaml` declares every part of the Stack. The folders hold the long text and the
 code. The manifest's sections are specified in [Stack authoring](STACK_AUTHORING.md); this

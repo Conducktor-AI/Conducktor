@@ -108,7 +108,7 @@ pricing:
 | `schema_version` | — | Must be `1` |
 | `slug` | ✅ | `[a-z0-9-]`, 3–50 characters, unique within your workspace (another workspace may use the same slug). It cannot match the slug of a Stack in the Stack library, or a Stack Builder made in your workspace. The slug is a label; the Stack's identity is its `template_id`. |
 | `name` | ✅ | Display name, up to 100 characters |
-| `icon` | — | An emoji (default 📦) |
+| `icon` | — | An emoji (default 📦). For a logo image, ship `icon.png`, `icon.jpg` or `icon.webp` in a [Stack package](STACK_PACKAGE.md#logo); a file path here is refused. |
 | `tagline` / `description` | — | Shown on the Stack |
 | `connectors.required` | — | **Existing** Conducktor connector slugs, shown as "connect these" on install. An unknown slug is rejected with `422`, and so is a connector that belongs to one of Conducktor's own Stacks (it arrives only by installing that Stack). |
 | `roster` | — | **Existing** Conducktor Assistant slugs, hired into the workspace. An unknown slug is rejected with `422`. |
