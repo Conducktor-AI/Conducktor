@@ -269,6 +269,7 @@ apps:
     uses_ai: true        # only if this Build calls Claude models
     uses_files: true     # only if this Build reads or saves files in the installer's Drive
     uses_inventory: true # only if this Build reads which assistants the installer runs
+    uses_rooms: true     # only if this Build works on the installer's Team Chats
 ```
 
 Each folder needs a runtime Conducktor can detect from its files (see
@@ -342,6 +343,9 @@ Put nothing in knowledge that you do not want the installer to read.
 - [ ] Each Build that reads which assistants the installer runs has `uses_inventory: true`
       on its `apps` entry. It starts off in each installing workspace: tell installers, in
       your onboarding, to turn it on on the Stack's page.
+- [ ] Each Build that works on the installer's Team Chats has `uses_rooms: true` on its
+      `apps` entry, and the Stack ships a specialist to join them: the Team Chats it is a
+      member of are the ones the Build and outside agents reach.
 - [ ] Each Build has an `id` on its `apps` entry, the same as in your last upload, so
       installed copies keep its connection when they update.
 - [ ] Each Build folder launches on its own as a Build (see
