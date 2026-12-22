@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Conducktor-AI/conducktor",
+  "title": "Conducktor",
+  "description": "Your personal AI workspace: connects to everything you use, builds what you need, works for you.",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.conducktor.com",
+  "repository": {
+    "url": "https://github.com/Conducktor-AI/Conducktor",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://www.conducktor.com/conducktr-logo_notext.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "256x256"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.conducktor.com/mcp"
+    }
+  ]
+}
