@@ -292,6 +292,7 @@ apps:
     uses_files: true     # only if this Build reads or saves files in the installer's Drive
     uses_inventory: true # only if this Build reads which assistants the installer runs
     uses_rooms: true     # only if this Build works on the installer's Team Chats
+    uses_orders: true    # only if this Build orders printed products for the installer
 ```
 
 Each folder needs a runtime Conducktor can detect from its files (see
@@ -368,6 +369,8 @@ Put nothing in knowledge that you do not want the installer to read.
 - [ ] Each Build that works on the installer's Team Chats has `uses_rooms: true` on its
       `apps` entry, and the Stack ships a specialist to join them: the Team Chats it is a
       member of are the ones the Build and outside agents reach.
+- [ ] Each Build that orders printed products has `uses_orders: true` on its `apps` entry,
+      and quotes the price to the person before placing an order.
 - [ ] Each Build has an `id` on its `apps` entry, the same as in your last upload, so
       installed copies keep its connection when they update.
 - [ ] Each Build folder launches on its own as a Build (see

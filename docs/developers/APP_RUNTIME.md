@@ -757,6 +757,67 @@ such a Stack also turns on the outside agents' `conducktor_room` tool for the sa
 | `422` | `invalid_argument` | A bad argument, or the chat's members cannot change (closed, or a one-on-one chat) |
 | `403` | `service_off` | Team Chats are turned off on the platform |
 
+## Physical orders
+
+An installed copy of a Stack's Build can order printed products (shirts, hoodies, mugs and
+the rest of [Printful's catalog](https://www.printful.com/custom-products)) on Conducktor's
+own factory account. The Build never holds a factory key and never sets the price: it says
+what to make and where to send it, Printful prices it, and Conducktor adds its margin. The
+person pays from the credit they **bought** (never free or granted credit), and only within
+the order limits they set in Billing, per order and per month. Both limits start at 0, so
+nothing is ordered until the person sets them.
+
+Declare it with `uses_orders: true` (see [Stack package § Builds](STACK_PACKAGE.md#builds)).
+Only an installed copy gets it, and only while Conducktor lists the Stack's publisher as a
+seller; any other Stack is refused with `not_permitted`.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.print_areas` | `{ "arguments": { "product_id" } }` → `{ "result": { "printfiles", "variant_printfiles", "placements" } }`: the pixel size and dpi of each print area |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.mockup` | `{ "arguments": { "product_id", "variant_ids", "files": [{ "placement", "image_url", "position"? }], "format"? } }` → `{ "result": { "task_key" } }` |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.mockup_result` | `{ "arguments": { "task_key" } }` → `{ "result": { "status", "error", "mockups": [{ "placement", "variant_ids", "mockup_url" }] } }` |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.add_file` | `{ "arguments": { "url", "filename"? } }` → `{ "result": { "file_id", "status", "width", "height", "dpi", "mime_type", "preview_url" } }`: Printful keeps a copy of a print file |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.get_file` | `{ "arguments": { "file_id" } }` → the same, once Printful has read it (`status` `ok`) |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.quote` | `{ "arguments": { "recipient", "items", "shipping"? } }` → `{ "result": { "charge_cents", "currency", "purchased_credit_left_cents", "order_limit_cents", "monthly_order_limit_cents", "spent_this_month_cents", "can_order", "blocked_by" } }` |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.place` | `{ "arguments": { "recipient", "items", "shipping"?, "order_key", "max_charge_cents" } }` → `{ "result": { "order_id", "status", "charge_cents", "created_at", "factory_status" } }` |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.get` | `{ "arguments": { "order_id" } }` → `{ "result": { "order_id", "status", "charge_cents", "created_at", "factory_status", "shipments" } }` |
+| `POST $CONDUCKTOR_APP_SERVICES_URL/orders/orders.cancel` | `{ "arguments": { "order_id" } }` → `{ "result": { "order_id", "status", "charge_cents", "created_at" } }` |
+
+- Catalog products and variants are public: read them from `https://api.printful.com/products`
+  and `/products/{id}` with no key. Every call that needs Printful's key goes through this
+  service.
+- `recipient` is `name`, `address1`, `city`, `country_code`, `zip`, and optionally `company`,
+  `address2`, `state_code`, `phone`, `email`. Orders ship only to the countries Conducktor
+  serves; any other is refused with `country_not_served`.
+- `items` is 1 to 20 of `{ "variant_id", "quantity", "files": [{ "type"?, "id" or "url" }] }`:
+  a Printful catalog variant, 1 to 100 of it, and the print file for each placement (`type`
+  such as `front` or `back`, default `default`), either a `file_id` from `orders.add_file` or
+  an `https` URL Printful can download. A `files.read_url` link lives 5 minutes, so hand it
+  to `orders.add_file` first and order with the file's id once its `status` is `ok`.
+- Quote first and show `charge_cents` to the person. `orders.place` takes that price as
+  `max_charge_cents` and refuses with `price_changed` if Printful's price went up since.
+- `order_key` is your own id for the order. Placing again with the same key never charges
+  twice: it returns the order it already placed.
+- `status` is `placed`, `pending_confirmation` (the factory has not answered yet; read it
+  again with `orders.get`), `failed` (the factory refused it, credit returned) or `canceled`
+  (credit returned). An order Printful cancels or fails gets its credit back when you read it.
+- `orders.cancel` works until Printful starts production, and returns the whole charge.
+
+| Status | `code` | What it means |
+|--------|--------|---------------|
+| `403` | `order_limit_not_set` | The person has not set order limits in Billing yet |
+| `403` | `over_order_limit` / `over_monthly_order_limit` | Above the person's limit per order or per month |
+| `402` | `not_enough_purchased_credit` | Not enough bought credit; free and granted credit never pay for orders |
+| `422` | `country_not_served` | Conducktor does not ship there yet |
+| `409` | `price_changed` | Printful's price is above `max_charge_cents`; quote again and ask the person |
+| `502` | `factory_refused` / `factory_unreachable` / `no_price` | Printful said no, did not answer, or could not price the order yet |
+| `403` | `not_permitted` | The Build is not an installed copy of a listed seller's Stack |
+| `503` | `orders_not_configured` | Conducktor's factory account is not set up yet |
+| `409` | `cannot_cancel` | Printful already started the order |
+| `404` | `order_not_found` | No order with that id placed by this Build |
+| `404` | `file_not_found` | A print file id this Build did not add with `orders.add_file` |
+| `403` | `service_off` | Ordering is turned off on the platform |
+
 ## A browser of its own
 
 A Build can open public web pages in a headless browser: read a page after its scripts
