@@ -326,8 +326,15 @@ a package. An `apps` entry can instead name a Build you already have by `build_i
 Upload the package again with the **same `slug`** in `stack.yaml`. The Stack is updated in
 place and reset to Draft, and installed copies show **Update available**. The Builds in
 the package are built afresh, and the previous upload's Builds are removed once the
-revised Stack is saved. A Stack that is in review or in the Stack library cannot be replaced
-this way.
+revised Stack is saved. A Stack that is in review cannot be replaced this way.
+
+On a Stack already in the Stack library, the upload is held as a new version for review and
+the live version keeps running. Until the new version is decided, your workspace runs both
+versions' Builds, so the Connections page shows a card for each. Every card names the Stack,
+and the new version's card says where it stands: **New version not sent for review yet**,
+**New version waiting for review**, or **New version sent back by review**. Approving the new version
+removes the Builds only the old version ran. Installed copies keep running from their own
+copy until they update.
 
 A Build whose `apps` entry keeps the same `id` stays the same Build: an installed copy's
 Update keeps its connection and points it at the new Build, so Flows and grants that use it
