@@ -100,10 +100,10 @@ complete specialist is made of these parts:
 |------|--------------|---------------|
 | Identity | Name, role and description the user sees | `specialists[]` in `stack.yaml` |
 | Instructions | Who the Assistant is and how it works. Required. | `specialists/<slug>/instructions.md`, or `instructions` inline |
-| Expertise | Deeper method and judgement, in context on every turn | `specialists/<slug>/expertise.md`, or `expertise` inline |
+| Expertise | Deeper method, judgement and every rule it must follow, in context on every turn | `specialists/<slug>/expertise.md`, or `expertise` inline |
 | Skills | Step-by-step procedures it loads only when a request needs one | `specialists/<slug>/skills/<skill>/SKILL.md` |
 | Flows | Repeatable work the user runs on demand or on a schedule | `custom_flows` in `stack.yaml`, each naming its `specialist`; long instructions in `flows/<key>/instructions.md` |
-| Knowledge | Reference documents it can search | `knowledge/<path>`, linked by the specialist's `knowledge` list |
+| Knowledge | Reference documents it looks up in Drive when a task needs them | `knowledge/<path>`, linked by the specialist's `knowledge` list |
 | Tools | What it can act with: your Builds' operations and the user's connectors | `apps` and `connectors.required` in `stack.yaml` |
 
 ### Identity
@@ -133,6 +133,32 @@ judges quality, the mistakes it avoids. Expertise is added to the instructions u
 `## Expertise` heading, so both are in context on every turn. Instructions and expertise
 together are capped at 64 KB per specialist. Keep them to what the Assistant needs on every
 turn, and put longer procedures in Skills.
+
+### Expertise or knowledge
+
+Both hold text the Assistant works from, but they reach it in different ways, so choose by
+how the Assistant uses the text.
+
+| | Expertise | Knowledge |
+|---|---|---|
+| How it reaches the Assistant | Part of its instructions, in context on every turn, with nothing to look up | A document in the workspace's Drive. The Assistant has to search for it and read it when a task calls for it |
+| Who can change it | You, by uploading a new version of the Stack | The person who installed the Stack, by editing the document in Drive |
+| Size | Instructions and expertise together up to 64 KB | Up to 256 KB per document, 100 documents per Stack |
+
+Put it in **expertise** when the Assistant must follow it on every run: rules, legal limits,
+what it may and may not claim, a protocol, a voice, a checklist it applies to everything it
+does. If the Assistant does not read it, it gets the work wrong.
+
+Put it in **knowledge** when it is reference the Assistant looks up for some tasks, or a
+document the person is meant to edit: a rubric they tune, a template they fill, a list of
+sources, a long guide where the Assistant only needs one part at a time. Name each one in
+the instructions with when to read it, for example: "Read 'Bid rubric' in Drive before you
+score an opportunity; the person edits it, so use what it says now."
+
+Never write "'X' in your knowledge" for a rule the Assistant must follow. It reads as if the
+document is already in context, and it is not: if the Assistant skips the lookup, or the
+lookup fails, it works without the rule. If people should also be able to read the rules,
+keep the document in `knowledge/` as a copy and put the same text in `expertise.md`.
 
 ### Skills
 
@@ -364,6 +390,8 @@ Put nothing in knowledge that you do not want the installer to read.
       valid (see [Stack authoring](STACK_AUTHORING.md)).
 - [ ] Each specialist has instructions, and its expertise holds only what it needs on
       every turn.
+- [ ] Every rule a specialist must follow on every run is in its expertise, not only in
+      knowledge (see [Expertise or knowledge](#expertise-or-knowledge)).
 - [ ] Each Skill's `description` says plainly which requests it fits.
 - [ ] Each Flow names its `specialist`, and every tool it lists is served by one of your
       Builds or by a connector in `connectors.required`.

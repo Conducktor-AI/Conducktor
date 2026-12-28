@@ -177,6 +177,10 @@ Each `knowledge` entry becomes a text document in the installing workspace's **S
 Knowledge** collection in Drive, in a folder named for your Stack. The specialists and
 roster Assistants your Stack installs can find these documents when they work.
 
+Knowledge is reference the Assistant looks up, not text it carries. Rules it must follow on
+every turn go in the specialist's `expertise`, which is always in context. See
+[Stack package § Expertise or knowledge](STACK_PACKAGE.md#expertise-or-knowledge).
+
 - `title`: the document's name.
 - `path`: a relative path such as `brand/voice.md`; folders are created as needed. No
   absolute paths and no `..`.
