@@ -41,6 +41,7 @@ whose `slug` your workspace already has is refused, so revise it from **New Stac
 freelance-designer.zip
 ├── stack.yaml                           required: the manifest
 ├── icon.png                             optional: the Stack's logo (or icon.jpg, icon.webp)
+├── demo.mp4                             optional: a short demo the Stack library plays (or demo.webm)
 ├── specialists/
 │   └── brand-strategist/                one folder per Assistant, named by its slug
 │       ├── instructions.md              who it is and how it works
@@ -85,6 +86,34 @@ a path there is refused with `422`.
 A package that ships no logo shows the `icon` emoji. Uploading the package again without the
 file takes the logo away. On a Stack already approved for the library, a new logo is part of
 the revision and goes live when the revision is approved.
+
+### Demo video
+
+When someone clicks your Stack in the Stack library, the window that opens can play a short
+demo above the description. Put one video at the top level of the package, named `demo.mp4`
+or `demo.webm`.
+
+| Rule | Limit |
+|------|-------|
+| Format | MP4 (H.264 video, AAC audio, recommended: it plays in every browser) or WebM. A QuickTime `.mov`, a GIF or any other type is refused, even renamed. |
+| Size | Up to 20 MB |
+| Length and shape | 15 to 60 seconds works best. Any shape plays: a wide video fills the window's width, and a phone-shaped one is shown at up to 340 pixels tall, never cropped. |
+
+The demo starts on its own, muted and looping, with controls so a viewer can turn the sound
+on. It does not start on its own for someone whose device asks for reduced motion. Make it
+read without sound: captions or on-screen text carry the story when it plays muted.
+
+Conducktor checks the file is the video type its name says, scans it, and stores it as
+uploaded. You never write its address: there is no manifest field for it, and Conducktor sets
+it from the file. A package that ships no demo shows no player. Uploading the package again
+without the file takes the demo away. On a Stack already approved for the library, a new demo
+in an uploaded package is part of the revision and goes live when the revision is approved.
+
+To change only the video, use **Your Stacks** in the developer portal: **Add video**,
+**Replace video** or **Remove** on the Stack. The same rules apply. This does not make a new
+version and does not wait for review: the new video plays in the Stack library straight away,
+and a version you are waiting on keeps it when it is approved. Keep it a fair demo of what the
+Stack does; Conducktor can withdraw a library Stack whose video misleads.
 
 `stack.yaml` declares every part of the Stack. The folders hold the long text and the
 code. The manifest's sections are specified in [Stack authoring](STACK_AUTHORING.md); this
