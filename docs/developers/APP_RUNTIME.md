@@ -1065,6 +1065,7 @@ A Build runs as an HTTP service that stops when idle. For work on a schedule dec
   | `streamlit` | `250m` / `1000m` | `512Mi` / `1Gi` |
   | `fastapi` | `200m` / `1000m` | `256Mi` / `512Mi` |
   | `gradio` | `250m` / `1000m` | `512Mi` / `1Gi` |
+  | `node_server` | `200m` / `1000m` | `256Mi` / `1Gi` |
   | `static_html` | `100m` / `500m` | `128Mi` / `512Mi` |
 
   <!-- /platform-contract:runtime-resources -->

@@ -91,6 +91,7 @@ Every runtime except `dockerfile` has a **fixed** start command and port:
 | `streamlit` | `requirements.txt` that lists `streamlit` | 8501 | `/_stcore/health` | `app.py` at the root |
 | `fastapi` | `requirements.txt` that lists `fastapi`, or lists none of the Python frameworks | 8000 | `/health` | `fastapi` and `uvicorn` in `requirements.txt`; `main.py` exporting an `app` object; a `/health` route; only when the screen is a built project (`screen/package.json`, for example Vite with React): a `"build"` script that writes it to `screen/dist/`. Launch builds it and serves `screen/dist/` as `static/` |
 | `gradio` | `requirements.txt` that lists `gradio` (and not `streamlit` or `fastapi`) | 7860 | `/` | `app.py` at the root |
+| `node_server` | `package.json` that depends on a Node server framework (`express`, `fastify`, `koa`, `@nestjs/core`, ...), unless it is a Vite site with no `start` script | 3000 | `/` | a `"start"` script in `package.json` that listens on `process.env.PORT` (the server counts as up once it accepts connections there; no route is required) |
 | `static_html` | `index.html` (checked last) | 8080 | `/` | `index.html` at the root |
 
 <!-- /platform-contract:runtime-ports -->
@@ -211,7 +212,7 @@ error.
 
 - A Build runs as a container in an isolated, workspace-scoped environment.
 - The base image depends on the runtime. Each managed runtime builds `FROM` a public
-  image: <!-- platform-contract:runtime-base-images -->`nextjs` `node:22-bookworm-slim` (built on `node:22-bookworm-slim`); `vite_static` `nginxinc/nginx-unprivileged:alpine` (built on `node:22-bookworm-slim`); `streamlit` `python:<version>-slim`; `fastapi` `python:<version>-slim`; `gradio` `python:<version>-slim`; `static_html` `nginxinc/nginx-unprivileged:alpine`<!-- /platform-contract:runtime-base-images -->.
+  image: <!-- platform-contract:runtime-base-images -->`nextjs` `node:22-bookworm-slim` (built on `node:22-bookworm-slim`); `vite_static` `nginxinc/nginx-unprivileged:alpine` (built on `node:22-bookworm-slim`); `streamlit` `python:<version>-slim`; `fastapi` `python:<version>-slim`; `gradio` `python:<version>-slim`; `node_server` `node:22-bookworm-slim`; `static_html` `nginxinc/nginx-unprivileged:alpine`<!-- /platform-contract:runtime-base-images -->.
   `<version>` is the Python version your repository declares, if it is supported, and
   otherwise the platform default. The `dockerfile` runtime uses whatever `FROM` you write.
   The launch build passes no build arguments.
