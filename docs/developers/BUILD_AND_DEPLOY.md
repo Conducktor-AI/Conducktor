@@ -1,105 +1,56 @@
 # Build and Deploy
 
-> **Base URL:** `https://api.conducktor.com`. Every call sends
-> `Authorization: Bearer <user-session token>`.
-
-A Build goes from source to running service in two calls: **upload**, then **launch**.
-[Getting started](GETTING_STARTED.md) walks through both with a worked example; this page
-lists the endpoints.
+A Build goes from source to running service in two steps: you bring the source in, and
+Conducktor launches it. Both happen in Conducktor itself; there is no API key or token to
+set up. [Getting started](GETTING_STARTED.md) walks through a worked example.
 
 ## Get the source in
 
-| Endpoint | What it takes |
-|----------|---------------|
-| `POST /api/builder/builds/upload` | A ZIP package as multipart `file` |
-| `POST /api/builder/builds/from-drive/{document_id}?workspace_id=<id>` | A ZIP document already in your Drive |
-| `POST /api/builder/builds/from-drive-folder/{folder_id}?workspace_id=<id>` | A top-level folder of Drive's Builds collection |
-| `POST /api/builder/builds/from-huggingface?space_id=<owner/name>&workspace_id=<id>` | A Hugging Face Space |
+| Source | Where |
+|--------|-------|
+| A ZIP file | **Stacks**, then **New Stack**, then **Import**, then **ZIP file** |
+| A GitHub repository | **Stacks**, then **New Stack**, then **Import**, then **GitHub** |
+| A Hugging Face Space | **Stacks**, then **New Stack**, then **Import**, then **Hugging Face**, and give the Space as `owner/name` |
+| A folder in Drive | In Drive's **Builds** collection, open a top-level folder's menu and choose **Build**. Nothing is copied: the folder you edit becomes the Build's source |
+| Builder | Describe what you want in Conducktor; Builder writes the code with you |
 
-All four need a workspace administrator (you, as your workspace's owner) and answer
-`201`. The upload, Drive document and Hugging Face calls validate the package against the
-[Package specification](APP_PACKAGE_SPEC.md) and return the same response: the Build's
-`build_id`, its `status` (`succeeded` is launchable, `awaiting_build_recipe` is not yet)
-and, when it is launchable, a `launch_path`. The Drive folder call copies nothing: the
-folder you edit becomes the Build's source, and it returns `build_id`, `conversation_id`
-and `runtime_type`.
+Every source is checked against the [Package specification](APP_PACKAGE_SPEC.md). Each new
+Build gets its own private Stack. To add a Build to a Stack you already have instead, open
+that Stack in **Stacks** and add the Build from there.
 
-Each new Build gets its own private Stack. To add it to a Stack you already built instead,
-pass `stack_template_id=<id>` on the upload or Hugging Face call; a Stack that cannot take
-another Build answers `404`.
+A ZIP with `stack.yaml` at its root is a [Stack package](STACK_PACKAGE.md), not a single
+Build.
 
 ## Launch
 
-```
-POST /api/builder/builds/{build_id}/launch
-```
+A Build whose source passes the checks launches by itself: Conducktor builds the container
+image, starts it, and registers the Build's OpenAPI operations as tools on its Stack's
+connector. The Build's page shows **Launching…**, then its live link, or **Launch failed**
+with the reason and **Retry**. Common reasons:
 
-Launch builds the container image, starts it, and registers the Build's OpenAPI operations
-as tools on its Stack's connector. It answers with the running instance
-(`instance_id`, `external_endpoint`, `runtime_type`, `status: "running"`).
+| Reason | What to do |
+|--------|------------|
+| No runtime can be detected | Match one of the [runtimes](APP_PACKAGE_SPEC.md#runtimes); Conducktor also tries to work out how to build it |
+| The source is too large | The message names the file; remove it or keep it out of the package |
+| The `Dockerfile`'s `EXPOSE` or build secrets are not valid | See [The `dockerfile` runtime](APP_PACKAGE_SPEC.md#the-dockerfile-runtime) |
+| The workspace reached a spending limit | Raise the limit, or wait for it to reset |
+| The image build or the start failed | The message says why |
 
-| Status | Meaning |
-|--------|---------|
-| `400` | The Build is not `succeeded` yet |
-| `402` | Your workspace has reached a spending limit |
-| `404` | No such Build in this workspace |
-| `413` | The Build's source is too large; the response names the file |
-| `422` | The source cannot be launched (for example, no runtime can be detected, or the Dockerfile's `EXPOSE` or build secrets are not valid) |
-| `502` | The image build or the start failed; the response says why |
+After you upload a new version, launch it again from the Build's page.
 
 ## Configure
 
-Config and secrets for a running Build, delivered as environment variables at launch:
+Open the Build's page from its Stack in **Stacks**.
 
-```
-GET    /api/builder/builds/{build_id}/config?workspace_id=<id>
-PUT    /api/builder/builds/{build_id}/config?workspace_id=<id>
-DELETE /api/builder/builds/{build_id}/config/{key}?workspace_id=<id>
-```
+- **Config & Secrets** (on the **Hosted** tab) holds the settings and secrets the running
+  Build receives as environment variables, applied at its next launch. A secret cannot be
+  read back once saved. See
+  [Runtime contract § Your own config and secrets](APP_RUNTIME.md#your-own-config-and-secrets).
+- **Always on** keeps the Build running while it is idle. It takes effect at the next
+  launch, and the Build's compute is billed while it is idle.
 
-`PUT` replaces the whole list. See
-[Runtime contract § Your own config and secrets](APP_RUNTIME.md#your-own-config-and-secrets).
+## Operate the running Build
 
-To keep a Build running while it is idle, turn on always-on. The setting takes effect at
-the next launch, and the Build's compute is billed while it is idle:
-
-```
-POST /api/builder/builds/{build_id}/always-on?workspace_id=<id>
-{"always_on": true}
-```
-
-## Follow
-
-```
-GET  /api/builder/builds/active      # one row per Build project: its newest Build and status
-GET  /api/builds/{build_id}/plan     # the plan Builder is following (Builder-made Builds)
-GET  /api/builds/{build_id}/qa       # the QA report (Builder-made Builds)
-POST /api/builder/builds/{build_id}/cancel
-```
-
-`GET /api/builder/builds/active` includes finished Builds by default; pass
-`include_recent=false` for only those still in progress.
-
-A Builder-made Build whose QA report passed can be made the live version with
-`POST /api/builder/builds/{build_id}/promote`; without a passing report it answers `409`.
-
-## Operate the running instance
-
-```
-POST /api/hosted/instances/{instance_id}/action
-{"action": "stop"}
-```
-
-`action` is `start` (scale back up), `stop` (scale to zero) or `restart` (rolling restart).
-A Build that is not always-on is scaled down when idle; `start` wakes it.
-
-## Retired endpoints
-
-The older `/api/apps` endpoints have been removed and answer `404`. Use the endpoints above:
-
-| If you called | Use |
-|---------------|-----|
-| `POST /api/apps` | `POST /api/builder/builds/upload`; the Build is the record |
-| `POST /api/apps/{id}/versions` | Upload again; each upload is the next Build |
-| `POST /api/apps/{id}/deploy` | `POST /api/builder/builds/{build_id}/launch` |
-| `/api/apps/deployments/*` | `POST /api/hosted/instances/{instance_id}/action` |
+The **Hosted** tab of the Build's page shows the running Build's health and usage, with
+**Stop** (scale to zero), **Start** (scale back up) and **Restart**. A Build that is not
+always on is stopped when idle and started again when it is next called.

@@ -62,17 +62,6 @@ is a secret. A secret's value is write-only: once saved, the card shows only a m
 preview. Config is applied at the **next launch** and never changes a running Build.
 Config belongs to the Build's project, so later versions of the Build keep it.
 
-The same list is behind `GET`, `PUT` and `DELETE /api/builder/builds/{build_id}/config`
-(see [Build and deploy § Configure](BUILD_AND_DEPLOY.md#configure)); the `workspace_id`
-query parameter is **required** on all three.
-
-🔴 **`PUT` replaces the whole list.** Any stored entry you leave out is **deleted**, a
-secret's stored value with it, and secret values cannot be read back. To change one
-entry, `GET` the list and `PUT` every entry back. For an entry whose value you are not
-changing, omit `value` (or send `null`): the stored value is kept. Do not send the masked
-`valuePreview` back as the value; it would be stored as the new value. A new entry needs a
-value.
-
 Each entry has a `kind`:
 
 - `env`: <!-- platform-contract:config-kind-env -->delivered to the running app as an environment variable<!-- /platform-contract:config-kind-env -->. The key must be a valid environment variable name and may
@@ -80,47 +69,40 @@ Each entry has a `kind`:
   (refused with `422`).
 - `file`: <!-- platform-contract:config-kind-file -->**not supported on the default launch path**; with the workload runtime switched off it is mounted read-only at its absolute `targetPath`<!-- /platform-contract:config-kind-file -->. On the default path, a launch of a Build that has any
   `file` entry is refused before any running version is touched (it stays up), and the
-  launch answers `502` with `Provisioning failed: config_files are not yet supported on the
-  workload runtime …`. Either way the entry is checked when you `PUT` it: the path may not
+  launch fails with `Provisioning failed: config_files are not yet supported on the
+  workload runtime …`. Either way the entry is checked when you save it: the path may not
   be `/` or a first-level path, may not sit under `/proc`, `/sys`, `/dev` or
   `/var/run/secrets`, may not collide with `/tmp`, `/var/cache/nginx` or `/var/run`, and
   may not nest with another entry's path.
 - `build`: <!-- platform-contract:config-kind-build -->a build-time secret for your own Dockerfile (`RUN --mount=type=secret,id=<KEY>`); it **never** reaches the running app<!-- /platform-contract:config-kind-build -->. It must be a secret (see
   [Build secrets](APP_PACKAGE_SPEC.md#build-secrets)).
 
-Limits, checked on every `PUT` (a violation is `422`): <!-- platform-contract:config-limits -->at most **32 entries** per app, **64 KiB** per value, and **512 KiB** each summed across the `env`, `file` and `build` values<!-- /platform-contract:config-limits -->. Each `PUT`
-counts only the values sent in that `PUT` (an entry sent without a value counts zero), so
-stored totals can grow past <!-- platform-contract:config-total -->512 KiB<!-- /platform-contract:config-total --> over several `PUT`s. The stored `env`
-and `file` totals are checked at launch, and a launch over either is refused. The stored
-`build` total is not checked at launch, so for `build` the <!-- platform-contract:config-total -->512 KiB<!-- /platform-contract:config-total --> bound is
-per `PUT` only.
+Limits, checked each time you save (a violation is refused): <!-- platform-contract:config-limits -->at most **32 entries** per app, **64 KiB** per value, and **512 KiB** each summed across the `env`, `file` and `build` values<!-- /platform-contract:config-limits -->. Each save
+counts only the values changed in it, so stored totals can grow past <!-- platform-contract:config-total -->512 KiB<!-- /platform-contract:config-total --> over several
+saves. The stored `env` and `file` totals are checked at launch, and a launch over either is
+refused. The stored `build` total is not checked at launch, so for `build` the <!-- platform-contract:config-total -->512 KiB<!-- /platform-contract:config-total -->
+bound is per save only.
 
-The launch request takes no environment variables, and there is no manifest to declare
-them in; the Config & Secrets card is the way. For state your Build writes while it runs, use the
+There is no manifest to declare environment variables in; the Config & Secrets card is the
+way. For state your Build writes while it runs, use the
 data store. **Never put secrets in the package.**
 
 ### Settings an installer fills
 
 Your own config stays with your Build: when another workspace installs your Stack, its
 copy gets **none** of your values. For a value each installer must give (their region,
-their account id, a webhook signing secret), mark the `env` entry for installers with an
-`installer` object on the same `PUT`:
+their account id, a webhook signing secret), choose **Ask installers** on the `env` entry
+in the Config & Secrets card:
 
-```json
-{"key": "REGION", "kind": "env", "isSecret": false, "value": "eu-west",
- "installer": {"purpose": "Your account's region", "required": true}}
-```
-
-- `purpose` (required, at most 200 characters) is what the installer reads beside the field.
-- `required` makes a copy wait until the value is filled; the rest of the Stack installs
+- **What installers enter** (required, at most 200 characters) is what the installer reads
+  beside the field.
+- **Required** makes a copy wait until the value is filled; the rest of the Stack installs
   and runs, and the copy starts as soon as it is saved.
-- A secret also needs a `reason` (at most 200 characters) saying why your code must hold
-  the value itself. Conducktor's review checks it. A key for an outside web API should not
-  be a secret setting: ship it as a connector, so the key stays with the platform.
+- A secret also needs **Why the code holds this secret** (at most 200 characters).
+  Conducktor's review checks it. A key for an outside web API should not be a secret
+  setting: ship it as a connector, so the key stays with the platform.
 
-Only `env` entries can be marked (`422` otherwise). Because `PUT` replaces the whole list,
-send `installer` back with every entry you keep; an entry sent without it is no longer
-asked of installers. `GET` returns each entry's `installer` (or `null`).
+Only `env` entries can be asked of installers.
 
 When the Stack is packaged, its submission lists each marked key with its purpose,
 `required`, whether it is a secret and its reason, never a value. Installers fill the
@@ -833,6 +815,35 @@ seller; any other Stack is refused with `not_permitted`.
 | `404` | `file_not_found` | A print file id this Build did not add with `orders.add_file` |
 | `403` | `service_off` | Ordering is turned off on the platform |
 
+## Notifying the person
+
+A Build that works while nobody has it open, from a schedule, a webhook or a long job, can
+tell the person it belongs to that something happened. The notice appears in their
+Conducktor notifications, and an urgent one is also pushed to their phone where they turned
+push on.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST $CONDUCKTOR_APP_SERVICES_URL/notify/notify.send` | `{ "arguments": { "title", "message"?, "topic"?, "urgent"? } }` → `{ "result": { "delivered", "reason", "notification_id", "count" } }` |
+
+```python
+from conducktor_app import services
+
+services.notify_send("Price dropped", message="The desk is now 189 EUR.", topic="price-alert")
+```
+
+- `title` is required, up to 120 characters; `message` up to 1,000; `topic` up to 100.
+- Give a `topic` to collapse repeats: while the last notice of that topic is unread, a new
+  one updates it and its `count` goes up.
+- Set `urgent` only for what needs the person now.
+- It reaches only the Build's own person, never anyone else, and follows their notification
+  settings: when they turned that level off, `delivered` is `false` with `reason`
+  `"muted"`.
+- At most 30 notices per Build per hour, and 10 calls a minute. Past the hourly limit the
+  call is refused with `code` `rate_limited`.
+- It is not available to a public Build's visitors, and not yet to a copy installed from a
+  Stack.
+
 ## A browser of its own
 
 A Build can open public web pages in a headless browser: read a page after its scripts
@@ -930,15 +941,41 @@ best-effort: if applying it fails, the Build still launches, without the restric
 below. Do not treat the policy as a guarantee. When it is applied:
 
 - **Outbound:** DNS; the Conducktor platform; and **TCP 443 and TCP 22** to any public
-  address (private address ranges are excluded). Other outbound ports are blocked, so a
-  Build that talks to an external service on another port (a database on 5432, plain HTTP
-  on 80) cannot reach it. An allowlist of declared connectors is planned and **not
-  enforced yet**.
+  address (private address ranges are excluded). Other outbound ports are blocked unless
+  the Build declares them (see [Other outbound ports](#other-outbound-ports)). An allowlist
+  of declared connectors is planned and **not enforced yet**.
 - **Inbound:** from the Conducktor platform, which routes traffic to the Build, on its
   serving port.
 
 On the older bundle path the policy allows outbound **TCP 443 only**, also blocks
 link-local addresses, and a failure to apply it fails the launch.
+
+### Other outbound ports
+
+A Build that has to reach a public service on another port (plain HTTP on 80, IMAPS on
+993, a game server over UDP) declares it under `"outbound"` in `conducktor.tools.json` at
+its root:
+
+```json
+{
+  "outbound": [
+    {"protocol": "tcp", "ports": 993},
+    {"protocol": "udp", "ports": "6881-6889"}
+  ]
+}
+```
+
+- Each entry is a `"protocol"`, `"tcp"` or `"udp"`, and `"ports"`, one port or a range
+  written `"first-last"`. Up to 8 entries.
+- Declared ports reach public addresses only, never private ranges, link-local addresses
+  or the platform's own network.
+- Port 25 is never opened: send mail through an email API or connector.
+- Traffic to a port you did not declare is dropped and times out rather than being
+  refused.
+- The declaration applies to the Build you launch in your own workspace. A copy installed
+  from a Stack keeps HTTPS only.
+
+Declare only what the Build needs.
 
 ## Being called
 
@@ -1066,6 +1103,82 @@ code written against the token now will not need changes.
 A Build runs as an HTTP service that stops when idle. For work on a schedule declare it in
 `conducktor.tools.json`, and for long work use [Long-running jobs](#long-running-jobs).
 
+## More declarations
+
+The same `conducktor.tools.json` that holds schedules and webhooks can declare what a Build
+needs from the platform beyond the defaults. Each key is optional, and a Build that declares
+none runs exactly as before. A declaration that breaks its rules is ignored, and the Build
+still launches. Outbound ports are described under
+[Network § Other outbound ports](#other-outbound-ports).
+
+```json
+{
+  "compute": "large",
+  "disk": {"size_gb": 20},
+  "processes": [{"name": "worker", "command": "python worker.py"}],
+  "devices": ["microphone"]
+}
+```
+
+### A bigger size
+
+`"compute": "large"` or `"compute": "xlarge"` replaces the runtime's CPU and memory (see
+[Resources](#resources)):
+
+| Size | CPU request / limit | Memory request / limit |
+|------|---------------------|------------------------|
+| `large` | `1000m` / `2000m` | `2Gi` / `4Gi` |
+| `xlarge` | `2000m` / `4000m` | `4Gi` / `8Gi` |
+
+Declare one only when the default cannot do the work, such as video or audio processing,
+large files held in memory, or a model run on CPU. A bigger size costs more for every hour
+the Build runs, and it starts only in a workspace that has a spending limit set. A Build
+always runs as one copy, so a busier Build needs a bigger size, not more copies. A GPU
+Build keeps its own size, and so does a Build on the older bundle path.
+
+### A disk that lasts
+
+`"disk": true` gives the Build a 5 GB disk, and `"disk": {"size_gb": 20}` a disk of that
+size, up to 50 GB. Write under the folder named in `CONDUCKTOR_DATA_DIR`, and create the
+subfolders you need when the Build starts.
+
+- The disk survives stops, restarts, relaunches, Updates and Restores, and is deleted with
+  the Build.
+- Its size is fixed when it is first made. Every version of the Build mounts the same disk,
+  so keep files that older and newer code can both read.
+- A Build with a disk is stopped before its new version starts, because a disk attaches to
+  one copy at a time.
+- A copy installed from a Stack gets its own empty disk of the same size, deleted when the
+  Stack is uninstalled. When an Update keeps a Build (the same `apps` `id`), its new copy
+  takes over the old copy's disk.
+- The disk is billed like any hosted disk.
+
+Keep records worth querying in the Build's [database](#your-own-database), small settings
+and state in the [data store](#data-store--your-durable-state), and people's files in
+Drive.
+
+### Processes beside the web server
+
+A `fastapi`, `gradio` or `streamlit` Build can run up to 3 more processes, such as a queue
+worker. Each entry has a `"name"` (a lowercase letter, then up to 31 lowercase letters,
+digits or dashes) and a `"command"` (up to 2,000 characters), run with the shell from the
+Build's root.
+
+- The processes share the web server's files, settings, memory and CPU, and each sees its
+  own name in `CONDUCKTOR_PROCESS`.
+- A process that exits is started again.
+- They stop with the Build, without warning, and nothing starts the Build for them (see
+  [Scheduled jobs and webhooks](#scheduled-jobs-and-webhooks)). Save progress as you go,
+  and allow two copies to run briefly while a new version takes over.
+
+### Microphone and camera
+
+A Build's screen can use the person's `microphone` or `camera` only when the Build lists
+them under `"devices"`. The person's browser still asks them first, and they can say no.
+Without the declaration the browser refuses every request, and location is never
+available. Ask for access when the person presses a control that needs it, say why, show
+clearly while it is on, and keep a typed or upload fallback.
+
 ## Resources
 
 - Resources come from the runtime:
@@ -1085,12 +1198,15 @@ A Build runs as an HTTP service that stops when idle. For work on a schedule dec
 
   <!-- /platform-contract:runtime-resources -->
 
-  Both launch paths apply this table. There is no per-Build override, and no field to
-  request one.
+  Both launch paths apply this table. On the default launch path a Build can declare a
+  bigger size instead (see [A bigger size](#a-bigger-size)).
 - A Build that needs more memory than its runtime's limit is stopped by the
   out-of-memory killer. Automatic memory growth after such a stop exists but is off by
   default; do not rely on it.
-- The filesystem is temporary: anything you need after a restart goes in the data store.
+- The container's own filesystem is temporary: files written there are lost when the Build
+  stops, restarts or is relaunched. Declare a disk for files that must last (see
+  [A disk that lasts](#a-disk-that-lasts)), and keep records in the data store or the
+  Build's database.
 - Base image: Conducktor picks a public base image for the runtime. A `Dockerfile` at the
   root of your package (or one directory below) selects the `dockerfile` runtime instead,
   and your `FROM` is used. See the [Package specification](APP_PACKAGE_SPEC.md).

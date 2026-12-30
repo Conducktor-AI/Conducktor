@@ -2,23 +2,24 @@
 
 > **Base URL:** `https://api.conducktor.com`
 
-REST endpoints live under `/api/...`; there is no `/v1` segment. The MCP endpoint is
-`/mcp`.
+You build and manage Builds and Stacks in Conducktor itself (see
+[Build and deploy](BUILD_AND_DEPLOY.md)); there is no API key or token to set up for that.
+This page covers what talks to Conducktor from outside, and how:
 
-There are two kinds of caller, with different credentials:
-
-- **You**, calling the APIs on this page with your user-session token or an OAuth token.
-- **A running Build**, calling the data store and platform services with its own
+- **AI clients and agents** (Claude, ChatGPT and others) connect to the MCP endpoint and
+  sign in with OAuth.
+- **A running Build** calls the data store and platform services with its own
   `CONDUCKTOR_APP_TOKEN`. That is covered in the [Runtime contract](APP_RUNTIME.md).
+- **Outside services** start Flows by sending signed [webhooks](#inbound-webhooks).
 
 ## Authentication
 
 | Method | Use | Status |
 |--------|-----|--------|
-| User-session bearer token (JWT) | Calls to the workspace REST APIs: `Authorization: Bearer <token>`. A session cookie also works. | Available |
 | OAuth (authorization code with PKCE) | MCP clients and agents acting for a user | Available |
 | Dynamic Client Registration (RFC 7591) | Clients that register themselves | Available |
 | Workspace API key | A long-lived server-to-server key | Not available. Connector API keys you enter on a connection are credentials for that service, not for Conducktor. |
+| Build token (`CONDUCKTOR_APP_TOKEN`) | A running Build's calls to the data store and platform services | Available; issued to the Build by the platform ([Runtime contract § The Build token](APP_RUNTIME.md#the-build-token)) |
 
 OAuth endpoints:
 
@@ -34,7 +35,7 @@ OAuth endpoints:
 
 Details and examples: [OAuth guide](../authentication/OAUTH_GUIDE.md#part-1-connecting-to-conducktor).
 
-**Who may call what.** Each account owns one workspace, and you are its administrator.
+**Who may do what.** Each account owns one workspace, and you are its administrator.
 Creating a Build (upload or import) requires a workspace administrator.
 
 ## MCP endpoint
@@ -79,8 +80,9 @@ How to connect each client: <https://www.conducktor.com/docs>.
 ### Attach an MCP server you host
 
 If your service already speaks MCP over HTTPS, attach it to your workspace as a
-connection with `POST /api/connections/`, with the auth it needs (OAuth, API key, or
-Basic). Nothing is deployed on Conducktor; calls are proxied to your server.
+connection: in **Connectors**, choose **MCP Server**, give its **Server URL** and the auth
+it needs (OAuth, API key, or Basic). Nothing is deployed on Conducktor; calls are proxied to
+your server.
 
 ## Data store (summary)
 
@@ -144,20 +146,9 @@ Flow trigger addresses made before webhooks moved to **Connectors**
 ## API-Bridge (OpenAPI to tools)
 
 If your service has a REST API with a spec, API-Bridge turns its operations into tools, with
-nothing to deploy.
-
-| Endpoint | Purpose |
-|----------|---------|
-| `POST /api/api-bridge/validate` | Validate a spec before importing it |
-| `POST /api/api-bridge/create` | Create a bridge from an inline spec |
-| `POST /api/api-bridge/upload` | Upload a spec file: OpenAPI 3.0, OpenAPI 3.1 or Swagger 2.0, JSON or YAML |
-| `POST /api/api-bridge/import-url` | Import a spec from a URL (several at once: `POST /api/api-bridge/bulk-import-urls`) |
-| `POST /api/api-bridge/import-wsdl` | Import a SOAP WSDL |
-| `GET /api/api-bridge/{api_spec_id}/tools` | List the generated tools |
-| `POST /api/api-bridge/{api_spec_id}/configure-auth` | Set how the bridge authenticates to your API |
-| `POST /api/api-bridge/{api_spec_id}/tools/{tool_name}/execute` | Run one tool as a test |
-| `POST /api/api-bridge/{api_spec_id}/install-as-connection` | Attach the bridge to your workspace as a connection |
-| `GET`/`POST /api/api-bridge/{api_spec_id}/mcp` | The bridge's own MCP endpoint |
+nothing to deploy. In **Connectors**, choose **API → MCP**, then upload, paste or link
+your spec (OpenAPI 3.0, OpenAPI 3.1 or Swagger 2.0, JSON or YAML). Set how Conducktor
+authenticates to your API, test a tool, and create the connection.
 
 Calls through a bridge are sent to your REST API with the auth you configured.
 

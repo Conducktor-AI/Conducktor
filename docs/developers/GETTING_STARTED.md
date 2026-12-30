@@ -104,8 +104,7 @@ spec and launch again.
 
 - [Runtime contract](APP_RUNTIME.md): environment, config and secrets, the data store, and
   calling the workspace's connectors.
-- [Build and deploy](BUILD_AND_DEPLOY.md): every endpoint for following and operating a
-  Build.
+- [Build and deploy](BUILD_AND_DEPLOY.md): configuring and operating a Build.
 - [Scheduled jobs and webhooks](APP_RUNTIME.md#scheduled-jobs-and-webhooks): run your
   Build on a schedule, or when an outside service sends an event.
 - [Stack authoring](STACK_AUTHORING.md) and [Stack package](STACK_PACKAGE.md): ship your

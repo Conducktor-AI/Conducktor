@@ -379,7 +379,8 @@ a package. An `apps` entry can instead name a Build you already have by `build_i
 ## Revise
 
 Upload the package again with the **same `slug`** in `stack.yaml`. The Stack is updated in
-place and reset to Draft, and installed copies show **Update available**. The Builds in
+place and reset to Draft, and installed copies move to it (see
+[Stack authoring § How installed copies update](STACK_AUTHORING.md#how-installed-copies-update)). The Builds in
 the package are built afresh, and the previous upload's Builds are removed once the
 revised Stack is saved. A Stack that is in review cannot be replaced this way.
 

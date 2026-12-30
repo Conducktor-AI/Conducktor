@@ -1,7 +1,5 @@
 # Stack Authoring
 
-> **Base URL:** `https://api.conducktor.com`
-
 A **Stack** is everything for one job, installed together: the **Builds** that do the work
 (see [Package specification](APP_PACKAGE_SPEC.md)), the **Assistants** that run it,
 **Flows**, the **connectors** it needs, and **knowledge** documents.
@@ -384,13 +382,14 @@ Upload the corrected package with the **same `slug`**. What happens depends on w
 Stack is:
 
 - **Draft or Rejected.** The Stack is updated in place: the same `template_id`, reset to
-  Draft. Your installed copy then shows **Update available**; apply the update to bring it
-  to the new version.
+  Draft. Your installed copy then moves to the new version (see
+  [How installed copies update](#how-installed-copies-update)).
 - **In the Stack library.** The upload is kept as a **revision**, and the Stack everyone
   installed stays exactly as it is. The upload answers with `revision_status: draft`. Send
   the revision for review from the developer portal, the same way you sent the Stack. When
-  Conducktor approves it, the revision replaces the Stack in the library, and every
-  installed copy shows **Update available**. If Conducktor sends it back, the note tells you
+  Conducktor approves it, the revision replaces the Stack in the library, and installed
+  copies move to it (see [How installed copies update](#how-installed-copies-update)). If
+  Conducktor sends it back, the note tells you
   what to change: upload again, then send again. The Builds the library version runs are
   kept until a revision replaces it.
 - **In review.** A Stack, or a revision, that is waiting for a decision can't be replaced.
@@ -404,6 +403,23 @@ installed copy then says the version can't be applied: removing a specialist, ch
 specialist's `slug` or `knowledge`, or adding or changing a setup step the user acts on (a
 step with questions, or a connector a step asks for). Keep those as they are in a revision
 you want installed copies to take.
+
+### How installed copies update
+
+An installed copy moves to your new version by itself, within minutes, when nothing in the
+move needs the person who installed it. Otherwise it shows **Update available**, and the
+Stack's page says what it waits for. It waits when the new version:
+
+- removes a connector, a Build or a custom Flow that the person's own Flows might call (a
+  Build that keeps its `apps` `id` is not removed);
+- asks for a connector the person has not connected;
+- lets a specialist sign in to websites with the person's saved logins;
+- gives a Build a new copy that starts without its files;
+- is the first update of that install.
+
+It also waits when the person went back to an earlier version with **Restore**, until they
+choose **Update** themselves. Whichever way it applies, an Update keeps what the person
+changed on their copy.
 
 ## Who can see your Stack
 

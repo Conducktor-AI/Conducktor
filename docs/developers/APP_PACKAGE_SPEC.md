@@ -1,13 +1,16 @@
 # Package Specification
 
-> **Applies to:** every way source reaches a Build: a ZIP upload
-> (`POST /api/builder/builds/upload`, see [Getting started](GETTING_STARTED.md)), a ZIP
-> document or folder in Drive, a Hugging Face Space, and code Builder writes with you.
+> **Applies to:** every way source reaches a Build: a ZIP upload (see
+> [Getting started](GETTING_STARTED.md)), a GitHub repository, a folder in Drive, a Hugging
+> Face Space, and code Builder writes with you.
 
 A package is your source code as it already is. **There is no manifest to add.**
 Conducktor works out how to build and run it from the files at the root. One optional
-file, `conducktor.tools.json`, declares scheduled jobs and webhooks; see
-[Runtime contract § Scheduled jobs and webhooks](APP_RUNTIME.md#scheduled-jobs-and-webhooks).
+file, `conducktor.tools.json`, declares scheduled jobs and webhooks (see
+[Runtime contract § Scheduled jobs and webhooks](APP_RUNTIME.md#scheduled-jobs-and-webhooks))
+and what the Build needs beyond the defaults: a bigger size, a disk that lasts, processes
+beside the web server, the microphone or camera, and outbound ports other than HTTPS (see
+[Runtime contract § More declarations](APP_RUNTIME.md#more-declarations)).
 
 > **A `stack.yaml` at the root makes the ZIP a Stack.** Conducktor then reads it as a
 > [Stack package](STACK_PACKAGE.md), and your Builds go in its `builds/` folder.
@@ -37,9 +40,8 @@ Rules:
   `docker/Dockerfile` does not avoid this; two levels down (`services/api/Dockerfile`)
   does. If you want a managed runtime, do not ship a Dockerfile there. See
   [The `dockerfile` runtime](#the-dockerfile-runtime).
-- Do not put secrets in the package. Set config and secrets with
-  `PUT /api/builder/builds/{build_id}/config?workspace_id=<id>`; they are delivered to the
-  running Build as environment variables. The launch request itself takes no environment
+- Do not put secrets in the package. Set config and secrets on the Build's
+  **Config & Secrets** card; they are delivered to the running Build as environment
   variables. See [Runtime contract § Your own config and secrets](APP_RUNTIME.md#your-own-config-and-secrets).
 
 Upload limits, checked at upload:
@@ -68,7 +70,9 @@ Upload limits, checked at upload:
 **How the runtime is chosen.** The first match wins:
 
 1. a `Dockerfile` at the root or one directory below: `dockerfile`;
-2. `package.json`: `nextjs` when it depends on `next`, otherwise `vite_static`;
+2. `package.json`: `nextjs` when it depends on `next`, `node_server` when it depends on a
+   Node server framework (unless it is a Vite site with no `start` script), otherwise
+   `vite_static`;
 3. `requirements.txt`: `streamlit`, `fastapi` or `gradio`, by which one it lists, and
    `fastapi` when it lists none;
 4. `index.html`: `static_html`.
@@ -76,6 +80,28 @@ Upload limits, checked at upload:
 A package that matches none is still accepted, with `status: "awaiting_build_recipe"`.
 Conducktor then tries to work out how to build it; until the Build is `succeeded`, launch
 refuses it with `400`.
+
+### Apps made in Claude or ChatGPT
+
+A ZIP upload, a GitHub import and a Hugging Face import accept what Claude and ChatGPT
+usually hand you, and turn it into a Build with an API before the runtime is chosen. Every
+change is listed in the upload's notes. Building a folder in Drive does not change its
+files: the folder must already match a [runtime](#runtimes).
+
+- **One `.html` file** at the root, with another name (a saved Claude artifact such as
+  `habit-tracker.html`), is served as `index.html`.
+- **One React component** (`App.jsx` or `.tsx`, for example from a ChatGPT canvas) gets a
+  Vite + React project around it.
+- **A Flask app** (`requirements.txt` lists `flask`) is served through FastAPI, with each
+  of its routes in `/openapi.json`.
+- **A static page, a Vite site or a Streamlit app** becomes a `fastapi` Build that serves
+  it, so it has an `/openapi.json` and its operations become tools. The generated API saves
+  the app's data in its [data store](APP_RUNTIME.md#data-store--your-durable-state), and
+  adds a model call when the page uses `window.claude`. A page that uses `window.storage`,
+  `window.claude` or `localStorage` gets a small script that backs them with those
+  endpoints.
+
+An MCP server is refused: Conducktor already serves every Build to AI clients as MCP.
 
 ## Runtimes
 
@@ -104,9 +130,12 @@ serves `/openapi.json` for you.
 **Tools come from `/openapi.json`, whatever the runtime.** After a launch, Conducktor
 requests `GET /openapi.json` from the Build and, if it gets a valid spec, registers its
 operations as tools on the Stack's connector. A missing or invalid spec is skipped and the
-launch still succeeds. UI runtimes (`streamlit`, `gradio`, `nextjs`, `vite_static`,
-`static_html`) usually serve a surface and no spec, so usually register no tools. For a
-service whose operations should be tools, use the FastAPI shape below.
+launch still succeeds. A static page, a Vite site or a Streamlit app you upload as a ZIP or
+import from GitHub or Hugging Face is served
+through a generated FastAPI API, so it has a spec (see
+[Apps made in Claude or ChatGPT](#apps-made-in-claude-or-chatgpt)). `gradio` and `nextjs`
+usually serve a surface and no spec, so usually register no tools. For a service whose
+operations should be tools, use the FastAPI shape below.
 
 The required layout is checked at upload, and a package missing it is rejected with `422`:
 
@@ -192,9 +221,8 @@ In more detail:
 
 To use a credential during the build (a private package index token, say) without
 putting it in the image, mount it in a `RUN` step with
-`RUN --mount=type=secret,id=<KEY> …`, and store `<KEY>` with
-`PUT /api/builder/builds/{build_id}/config?workspace_id=<id>` as a secret entry of kind
-`build`. A build secret reaches the build only, never the running Build.
+`RUN --mount=type=secret,id=<KEY> …`, and store `<KEY>` on the Build's **Config &
+Secrets** card as a secret entry of kind `build`. A build secret reaches the build only, never the running Build.
 
 Before the build starts, Conducktor reads your Dockerfile and **refuses the launch with
 `422`** if a secret mount in the final stage, or in a stage it builds from, names an id
