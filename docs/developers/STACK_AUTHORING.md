@@ -49,6 +49,8 @@ specialists:                             # NEW Assistants you define, created on
     knowledge: [brand/voice.md]          # optional; must name a knowledge slice below
     connectors: [hubspot]                # optional; the connectors it starts with
     isolated: false                      # optional; true = works only from its own files, chats and memory
+    stack_folder: read                   # optional; write = it can add and change files in your Stack's folder
+    uses_saved_logins: false             # optional; true = it signs in to websites with the person's saved logins
 
 custom_flows:                            # your own Flows
   invoice-client:
@@ -225,6 +227,34 @@ specialist becomes an Assistant in the installing workspace, hired and ready.
   - An isolated specialist cannot be added to another Stack's team, and it is left out
     of group conversations with other Assistants.
   - It must be written as a real boolean: `isolated: "true"` (a string) is refused.
+- `stack_folder`: optional, `read` or `write` (default `read`). Every installed Stack gets
+  its own folder in the installing workspace's Drive, and each of your specialists gets a
+  folder of its own inside it, which it can always write to. This field sets what the
+  specialist may do in the rest of your Stack's folder: `read` lets it open the files
+  there, `write` also lets it add, change and organise them. Use `write` for a specialist
+  that keeps shared records for the Stack, such as receipts or a weekly plan the others
+  read. Things to know:
+  - It covers your Stack's own folder only, never the rest of the workspace's Drive.
+  - The installer is told, before they install, which of your specialists can write there.
+  - The person can change it on the Assistant's page, and their choice stays. A later
+    version of your Stack changes an installed specialist's access only when that version
+    changes this field for it.
+  - Any other value, such as `stack_folder: true`, is refused.
+- `uses_saved_logins`: optional, `true` or `false` (default `false`). Set it to `true` for a
+  specialist whose own job is done on websites the person has an account with, such as a
+  shopper that fills a trolley at the person's supermarket. Its Assistant can then sign in
+  with a login the person saved in their Vault, read the pages, type into them and press
+  their buttons, by itself, without handing the work to another Assistant. Things to know:
+  - You do not list sites. Where it goes follows what the person asks it to do.
+  - A saved login is only ever used on the site it was saved for, and your specialist never
+    sees the password.
+  - The installer is told, before they install, which of your specialists do this. A later
+    version of your Stack that turns it on for a specialist waits for the person's yes
+    before it applies.
+  - Whether it stops before a step such as placing an order follows the person's request
+    and the Assistant's autonomy level, as for every Assistant. Write your instructions so
+    that it stops and tells the person when a site shows a robot check or blocks the page.
+  - It must be written as a real boolean: `uses_saved_logins: "true"` (a string) is refused.
 
 - `connectors`: optional list of connector slugs this specialist works with. Without it,
   the specialist can use every connector in the installing workspace. With it, the
