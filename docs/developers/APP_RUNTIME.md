@@ -767,6 +767,20 @@ person pays from the credit they **bought** (never free or granted credit), and 
 the order limits they set in Billing, per order and per month. Both limits start at 0, so
 nothing is ordered until the person sets them.
 
+Every order also asks the person first, at every autonomy level and in a saved Flow.
+Conducktor asks when an Assistant calls the Build's ordering tool, shows the price, and sends
+the call only after a yes. So the tool that places the order must take `max_charge_cents` as
+its own top-level argument and pass the same number to `orders.place`.
+
+The yes is for that one call. Conducktor sends it in the `X-Conducktor-Call-Chain` header of
+the request to your tool, and `orders.place` must send the same header back. The app SDK does
+this for you when the app uses `CallChainMiddleware` (or `forward_call_chain`); a Build that
+calls the endpoints itself copies the header from the request it is serving. Never store it
+or use it for another request. An order that reaches `orders.place` any other way (a tool
+without that argument, a call without the header, the Build's own page, a job or a run with no
+Assistant) is refused with `approval_required`. If the Build was asleep and did not start in
+time, the order is not queued: nothing is ordered, and the person asks again.
+
 Declare it with `uses_orders: true` (see [Stack package § Builds](STACK_PACKAGE.md#builds)).
 Only an installed copy gets it, and only while Conducktor lists the Stack's publisher as a
 seller; any other Stack is refused with `not_permitted`.
@@ -805,6 +819,7 @@ seller; any other Stack is refused with `not_permitted`.
 
 | Status | `code` | What it means |
 |--------|--------|---------------|
+| `403` | `approval_required` | No person approved this order at this price, or the call did not send back its `X-Conducktor-Call-Chain` header; nothing was ordered or charged |
 | `403` | `order_limit_not_set` | The person has not set order limits in Billing yet |
 | `403` | `over_order_limit` / `over_monthly_order_limit` | Above the person's limit per order or per month |
 | `402` | `not_enough_purchased_credit` | Not enough bought credit; free and granted credit never pay for orders |
