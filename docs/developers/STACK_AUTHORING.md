@@ -50,6 +50,12 @@ specialists:                             # NEW Assistants you define, created on
     stack_folder: read                   # optional; write = it can add and change files in your Stack's folder
     uses_saved_logins: false             # optional; true = it signs in to websites with the person's saved logins
 
+websites:                                # what your Flows sign in to
+  - name: Grocery Store                  # optional for one website; required for several
+    icon: "🛒"                           # optional
+    sites: [coles.com.au, woolworths.com.au]   # one, or several the person picks from
+    reason: Fills your trolley with the shopping list
+
 custom_flows:                            # your own Flows
   invoice-client:
     name: Invoice a client
@@ -118,11 +124,32 @@ pricing:
 | `custom_flows` | — | Your own **Flows**, one per entry, named by its `name`: installed on the specialist an entry names with `specialist: <slug>` (one of this Stack's `specialists`), otherwise on Conducktor's Flows tab. Fields are listed in [Stack package § Flows](STACK_PACKAGE.md#flows). Up to 100; each definition at most 64 KB serialized. Keys at most 100 characters; each needs a `name` (at most 255 characters); optional `slug` at most 128 characters. A Flow whose name is already taken on its tab by a Flow that is not this Stack's, whose tools are not in the workspace, or whose inputs a Flow cannot take is reported as unavailable on the install, not overwritten. A reinstall refreshes this Stack's Flows in place unless you edited one. `skills` is the older name for this section and is still accepted; a manifest with both is refused. |
 | `apps` | — | Builds, pinned at upload (see [Builds in a Stack](#builds-in-a-stack)). Each entry is `{path: builds/<folder>}` for a Build in the same package (only inside a ZIP), or `{build_id: <id>}` for one you already have, with optional `pages` (see [Menu pages](#menu-pages)). A `path` entry may set `name` (1 to 60 characters, no `/` or `\`): the Build's name, kept exactly as written, which the Stack shows for its page and its connector; without it the Build is named after the Stack's slug and the folder (`invoices-invoice-api` reads "Invoices Invoice Api"). Up to 20; a Build listed twice is rejected. Set `uses_ai: true` on an entry whose Build calls Claude models (see [Runtime contract § AI](APP_RUNTIME.md#who-pays)); default `false`, and anything but `true` or `false` is rejected. Set `uses_files: true` on an entry whose Build reads or saves the installer's files: its installed copy then gets Drive access and the Stack's own folder; default `false`, and anything but `true` or `false` is rejected. Set `uses_inventory: true` on an entry whose Build reads which assistants the installer runs and what each may use (see [Runtime contract § The workspace's AI inventory](APP_RUNTIME.md#the-workspaces-ai-inventory)): its installed copy is then declared it, off until a member turns it on on the Stack's page; default `false`, and anything but `true` or `false` is rejected. Set `uses_rooms: true` on an entry whose Build works on the installer's Team Chats, the ones your Stack's own assistant is a member of (see [Runtime contract § Team Chats](APP_RUNTIME.md#team-chats)): its installed copy is then declared it, on at install, and installing the Stack turns on the outside agents' room tool for those chats; default `false`, and anything but `true` or `false` is rejected. Set `uses_orders: true` on an entry whose Build orders printed products for the installer (see [Runtime contract § Physical orders](APP_RUNTIME.md#physical-orders)): its installed copy is then declared it, and it orders only while Conducktor lists your workspace as a seller, from the installer's bought credit within the order limits they set; default `false`, and anything but `true` or `false` is rejected. Set `id` to give the Build a fixed id that stays the same in every version of the Stack: 1 to 64 lowercase letters, digits or hyphens, starting and ending with a letter or digit, unique in `apps`. An installed Stack's Update then keeps that Build's connection, so Flows and grants that use it keep working; without an `id`, each version's Build gets a new connection. The connection is still new when another Stack in the same workspace also runs that Build, when the `id` moves to a Build the earlier version already listed, or when the same Build is listed again at a new image. A malformed or repeated `id` is rejected. |
 | `knowledge` | — | Text documents put in the installing workspace's Drive (see [Knowledge](#knowledge)) |
+| `websites` | — | The websites your Stack's Flows sign in to with a login from the person's Vault (see [Websites](#websites)) |
 | `pipeline` | — | How documents in your Stack's corpus are processed (see [Corpus processing pipeline](#corpus-processing-pipeline)). Needs `roster_required` or `specialists`. |
 | `private` | — | `true` keeps the Stack in your own workspace: it can't be sent for review or added to the Stack library. Default `false`. |
 | `flows` | — | Conducktor Flow slugs. Each must be an **existing, active** Conducktor Flow; an unknown slug is rejected with `422`. |
 | `onboarding` | — | Guided-setup steps. A step's `required_connectors` must be existing Conducktor connector slugs (unknown ones are rejected with `422`). The setup runs only when at least one step lists connectors; the install happens at the **last** such step, once every listed connector is connected. A step with `fields` (and a `key`) is a **questions step**: setup shows it as a form of up to 20 `text`, `choice` or `multi_choice` fields, and your Stack's Builds read the answers with `services.setup_answers()` (App runtime, Setup answers). Other steps without connectors are informational. |
 | `pricing.price_cents` | — | Optional. Must be `0`: a Stack has no purchase price, and a nonzero value is rejected. How published Stacks earn is described at <https://www.conducktor.com/developers>. |
+
+### Websites
+
+List every website your Flows sign in to. The person picks which saved login to use, once,
+on your Stack's page under Requirements, and all your Stack's Flows use it. You never see or
+name the login.
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `sites` | ✅ | 1 to 10 website addresses, like `reddit.com`. With several, the person uses the one they have an account on. An address is listed once in the whole manifest. |
+| `reason` | ✅ | What the Stack does there, up to 120 characters. The person sees it. |
+| `name` | — | What to call it, up to 60 characters. Defaults to the address; required with several. |
+| `icon` | — | An emoji. |
+
+- When exactly one saved login fits, it is already picked.
+- When none fits, or several do and none is picked, a Flow that needs it stops and says so.
+- A Flow of your Stack signs in to no website that isn't listed here.
+- The Assistant that signs in needs `uses_saved_logins: true`, or is the Forms &
+  Applications Assistant (`forms-assistant`).
+- An update that adds a website waits for the person's yes.
 
 ### Builds in a Stack
 

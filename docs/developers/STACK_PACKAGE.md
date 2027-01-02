@@ -260,7 +260,7 @@ custom_flows:
 | `instructions` | — | What the Assistant does when the Flow runs, inline or in `flows/<key>/instructions.md` (the folder holds only that file). Defaults to the description. A Flow with `steps` has none. |
 | `steps` | — | The Flow's steps, run in order, up to 10. See [Flows with steps](#flows-with-steps). A Flow with steps sets no `instructions` or `tools` of its own. |
 | `inputs` | — | A JSON Schema object for what the user fills in when they run it |
-| `tools` | — | Tool names the Flow needs, including your Builds' operations. A tool the workspace does not have makes the Flow unavailable on install, with the reason. A Flow that lists tools runs with those alone. Without a list, a run has to search for its tools and may search only twice, so list your Builds' operations. Work that needs an optional connector's tools belongs in a step of its own without a list. To keep web search or page reading, add `web_search` or `web_fetch` beside at least one other tool. Without `tools`, the Flow has both. |
+| `tools` | — | Tool names the Flow needs, including your Builds' operations. A tool the workspace does not have makes the Flow unavailable on install, with the reason. A Flow that lists tools runs with those alone. Without a list, a run has to search for its tools and may search only twice, so list your Builds' operations. Work that needs an optional connector's tools belongs in a step of its own without a list. To keep web search or page reading, add `web_search` or `web_fetch` beside at least one other tool. A GPT model searches and reads with one tool, so for it name both. Without `tools`, the Flow has both. |
 | `outputs.description` | — | What it produces |
 | `outputs.saves_document` | — | `true` to save the result to Drive |
 | `tags` | — | Labels |
@@ -408,6 +408,7 @@ not get to read it.
 | Whether a specialist is isolated (`isolated: true`) | Is told before installing |
 | Whether a specialist can add and change files in the Stack's folder (`stack_folder: write`) | Is told before installing, and can change it on the Assistant's page |
 | Whether a specialist signs in to websites with the person's saved logins (`uses_saved_logins: true`) | Is told before installing; an update that turns it on waits for their yes |
+| The websites its Flows sign in to (`websites`) | Is told before installing, and picks the saved login on the Stack's page; an update that adds one waits for their yes |
 | Its instructions and expertise | Never sees them, in the app or through the API |
 | Its Skills | Sees which Skill was used; never sees the procedure |
 | A Flow | Sees its name, description and inputs, and can run and schedule it |
